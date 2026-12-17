@@ -1,2 +1,334 @@
-index.html
+<!DOCTYPE html>
+
+<html lang="de">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<title>Mein Rechnungsbüro</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;background:#f1f5f9;color:#203047;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+
+header{background:#17649b;color:white;padding:25px}
+
+main{padding:18px 18px 110px;max-width:700px;margin:auto}
+
+.card{background:white;padding:20px;border-radius:16px;margin:12px 0}
+
+button{background:#17649b;color:white;border:0;border-radius:10px;padding:13px;font-size:15px;margin:5px 0}
+
+input,select{width:100%;padding:13px;border:1px solid #ccd5df;border-radius:10px;margin:8px 0;font-size:16px}
+
+nav{position:fixed;bottom:0;background:white;width:100%;display:flex;justify-content:space-around;padding:12px 4px 24px}
+
+nav button{background:white;color:#17649b;font-size:12px;padding:8px}
+
+small{color:#697789}
+
+h1,h2{margin-top:0}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h2>Mein Rechnungsbüro</h2>
+
+Kunden & Rechnungen
+
+</header>
+
+<main id="app"></main>
+
+<nav>
+
+<button onclick="home()">Übersicht</button>
+
+<button onclick="invoices()">Rechnungen</button>
+
+<button onclick="customers()">Kunden</button>
+
+<button onclick="settings()">Daten</button>
+
+</nav>
+
+<script>
+
+let data={customers:[],invoices:[]};
+
+try{
+
+data=JSON.parse(localStorage.getItem("rechnungsbuero"))||data;
+
+}catch(e){}
+
+const app=document.getElementById("app");
+
+const eur=n=>Number(n).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function save(){
+
+try{
+
+localStorage.setItem("rechnungsbuero",JSON.stringify(data));
+
+}catch(e){alert("Speicherung fehlgeschlagen. Bitte Daten sichern.")}
+
+}
+
+function home(){
+
+let paid=data.invoices.filter(r=>r.paid).reduce((s,r)=>s+Number(r.amount),0);
+
+let open=data.invoices.filter(r=>!r.paid).reduce((s,r)=>s+Number(r.amount),0);
+
+app.innerHTML=`
+
+<div class="card">
+
+<small>Bezahlte Rechnungen</small>
+
+<h1>${eur(paid)}</h1>
+
+Offen: ${eur(open)}
+
+</div>
+
+<div class="card">
+
+${data.invoices.length} Rechnungen<br>
+
+${data.customers.length} Kunden
+
+</div>
+
+<button onclick="newInvoice()">+ Neue Rechnung</button>
+
+<h2>Meine Kunden</h2>
+
+${data.customers.map(c=>`<div class="card"><b>${safe(c.name)}</b><p>${eur(data.invoices.filter(r=>r.customer===c.name).reduce((s,r)=>s+Number(r.amount),0))}</p></div>`).join("")}`;
+
+}
+
+function customers(){
+
+app.innerHTML=`<h2>Kunden</h2>
+
+<button onclick="newCustomer()">+ Neuer Kunde</button>
+
+${data.customers.map((c,i)=>`<div class="card"><b>${safe(c.name)}</b><p>${safe(c.address)}</p><p>${safe(c.email)}</p><button onclick="newCustomer(${i})">Bearbeiten</button></div>`).join("")}`;
+
+}
+
+function newCustomer(i){
+
+let c=data.customers[i]||{};
+
+app.innerHTML=`<div class="card">
+
+<h2>Kunde</h2>
+
+<form id="form">
+
+<input name="name" placeholder="Kundenname" required value="${safe(c.name)}">
+
+<input name="address" placeholder="Adresse" value="${safe(c.address)}">
+
+<input name="email" placeholder="E-Mail" value="${safe(c.email)}">
+
+<button>Speichern</button>
+
+</form></div>`;
+
+document.getElementById("form").onsubmit=e=>{
+
+e.preventDefault();
+
+let n=Object.fromEntries(new FormData(e.target));
+
+if(i===undefined)data.customers.push(n);
+
+else{
+
+data.invoices.forEach(r=>{if(r.customer===c.name)r.customer=n.name});
+
+data.customers[i]=n;
+
+}
+
+save();customers();
+
+};
+
+}
+
+function invoices(){
+
+app.innerHTML=`<h2>Rechnungen</h2>
+
+<button onclick="newInvoice()">+ Neue Rechnung</button>
+
+${data.invoices.map((r,i)=>`<div class="card">
+
+<small>${safe(r.number)} · ${safe(r.date)}</small>
+
+<h3>${safe(r.customer)}</h3>
+
+<h2>${eur(r.amount)}</h2>
+
+<p>${safe(r.description)}</p>
+
+<p>${r.paid?"🟢 Bezahlt":"🟠 Offen"}</p>
+
+<button onclick="newInvoice(${i})">Bearbeiten</button>
+
+<button onclick="togglePaid(${i})">Status ändern</button>
+
+</div>`).join("")}`;
+
+}
+
+function togglePaid(i){
+
+data.invoices[i].paid=!data.invoices[i].paid;
+
+save();invoices();
+
+}
+
+function newInvoice(i){
+
+let r=data.invoices[i]||{};
+
+app.innerHTML=`<div class="card">
+
+<h2>Rechnung</h2>
+
+<form id="form">
+
+<label>Kunde</label>
+
+<input name="customer" list="names" required value="${safe(r.customer)}">
+
+<datalist id="names">${data.customers.map(c=>`<option value="${safe(c.name)}">`).join("")}</datalist>
+
+<label>Rechnungsnummer</label>
+
+<input name="number" required value="${safe(r.number||new Date().getFullYear()+String(data.invoices.length+1).padStart(3,"0"))}">
+
+<label>Datum</label>
+
+<input name="date" type="date" required value="${safe(r.date||new Date().toISOString().slice(0,10))}">
+
+<label>Leistung</label>
+
+<input name="description" value="${safe(r.description)}">
+
+<label>Betrag in Euro</label>
+
+<input name="amount" type="number" step="0.01" required value="${safe(r.amount)}">
+
+<select name="paid">
+
+<option value="false">Offen</option>
+
+<option value="true" ${r.paid?"selected":""}>Bezahlt</option>
+
+</select>
+
+<button>Speichern</button>
+
+</form></div>`;
+
+document.getElementById("form").onsubmit=e=>{
+
+e.preventDefault();
+
+let n=Object.fromEntries(new FormData(e.target));
+
+n.amount=Number(n.amount);
+
+n.paid=n.paid==="true";
+
+if(!data.customers.some(c=>c.name===n.customer))data.customers.push({name:n.customer});
+
+if(i===undefined)data.invoices.push(n);
+
+else data.invoices[i]=n;
+
+save();invoices();
+
+};
+
+}
+
+function settings(){
+
+app.innerHTML=`<div class="card">
+
+<h2>Datensicherung</h2>
+
+<p>Deine Daten werden lokal im Browser gespeichert.</p>
+
+<button onclick="backup()">Daten exportieren</button>
+
+<p>Sicherung wiederherstellen:</p>
+
+<input type="file" accept=".json" onchange="restore(this)">
+
+</div>`;
+
+}
+
+function backup(){
+
+let a=document.createElement("a");
+
+a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
+
+a.download="Rechnungsbuero-Sicherung.json";
+
+a.click();
+
+}
+
+async function restore(el){
+
+try{
+
+let d=JSON.parse(await el.files[0].text());
+
+if(!Array.isArray(d.customers)||!Array.isArray(d.invoices))throw Error();
+
+if(confirm("Vorhandene Daten ersetzen?")){
+
+data=d;save();home();
+
+}
+
+}catch(e){alert("Ungültige Sicherung");}
+
+}
+
+home();
+
+</script>
+
+</body>
+
+</html>
 
