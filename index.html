@@ -901,7 +901,535 @@ save();home();
 home();
 
 </script>
+<style>
 
+/* PREMIUM RECHNUNGSDESIGN */
+
+.a4{
+
+    width:794px;
+
+    min-height:1123px;
+
+    padding:48px 54px 38px;
+
+    background:#ffffff;
+
+    color:#252525;
+
+    font-family:Arial,Helvetica,sans-serif;
+
+    font-size:12px;
+
+    font-weight:400;
+
+    line-height:1.55;
+
+    border:none;
+
+    border-radius:0;
+
+    box-shadow:none;
+
+    overflow-wrap:normal;
+
+}
+
+/* Überschrift und Absender */
+
+.a4 h1{
+
+    font-size:27px;
+
+    font-weight:400;
+
+    letter-spacing:4px;
+
+    line-height:1.3;
+
+    color:#253d34;
+
+    margin:0 0 24px;
+
+    white-space:nowrap;
+
+}
+
+.a4-sender{
+
+    text-align:right;
+
+    font-size:12px;
+
+    line-height:1.5;
+
+    margin-bottom:34px;
+
+}
+
+.a4-sender b{
+
+    font-size:13px;
+
+    font-weight:600;
+
+}
+
+/* Kundenanschrift */
+
+.a4-address{
+
+    font-size:12px;
+
+    line-height:1.65;
+
+    white-space:pre-line;
+
+    overflow-wrap:break-word;
+
+}
+
+/* Rechnungsinformationen */
+
+.a4-details{
+
+    display:grid;
+
+    grid-template-columns:46% 54%;
+
+    gap:0;
+
+    align-items:start;
+
+    margin-bottom:36px;
+
+}
+
+.a4-details > .a4-address{
+
+    padding-right:24px;
+
+}
+
+.a4-meta{
+
+    display:grid;
+
+    grid-template-columns:120px minmax(0,1fr);
+
+    gap:5px 12px;
+
+    font-size:11.5px;
+
+    line-height:1.5;
+
+}
+
+.a4-meta span{
+
+    color:#555;
+
+}
+
+.a4-meta b{
+
+    text-align:right;
+
+    font-weight:600;
+
+    overflow-wrap:break-word;
+
+}
+
+/* Einleitung */
+
+.a4 p{
+
+    font-size:12px;
+
+    line-height:1.6;
+
+    margin:10px 0;
+
+}
+
+/* Leistungstabelle */
+
+.a4-table{
+
+    width:100%;
+
+    border-collapse:collapse;
+
+    table-layout:fixed;
+
+    margin-top:10px;
+
+    font-size:12px;
+
+}
+
+.a4-table col:nth-child(1){
+
+    width:46%!important;
+
+}
+
+.a4-table col:nth-child(2){
+
+    width:16%!important;
+
+}
+
+.a4-table col:nth-child(3){
+
+    width:19%!important;
+
+}
+
+.a4-table col:nth-child(4){
+
+    width:19%!important;
+
+}
+
+.a4-table th{
+
+    background:#e2ebe4;
+
+    color:#30483b;
+
+    font-size:10px;
+
+    font-weight:600;
+
+    letter-spacing:.4px;
+
+    padding:11px 12px;
+
+    white-space:nowrap;
+
+    border:none;
+
+}
+
+.a4-table td{
+
+    font-size:12px;
+
+    padding:15px 12px;
+
+    line-height:1.55;
+
+    border-bottom:1px solid #dfe3df;
+
+    vertical-align:top;
+
+}
+
+.a4-table td:first-child{
+
+    white-space:pre-line;
+
+    overflow-wrap:break-word;
+
+}
+
+.a4-table td:not(:first-child),
+
+.a4-table th:not(:first-child){
+
+    text-align:right;
+
+    white-space:nowrap;
+
+    overflow-wrap:normal;
+
+    word-break:normal;
+
+    font-variant-numeric:tabular-nums;
+
+}
+
+/* Gesamtbetrag und Restbetrag */
+
+.a4-totals{
+
+    width:53%;
+
+    margin:12px 0 24px auto;
+
+    font-size:12px;
+
+}
+
+.a4-totalrow{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    gap:12px;
+
+    padding:7px 0;
+
+}
+
+.a4-totalrow b{
+
+    font-weight:600;
+
+    font-size:11px;
+
+    letter-spacing:.3px;
+
+}
+
+.a4-totalrow span{
+
+    white-space:nowrap;
+
+    font-variant-numeric:tabular-nums;
+
+}
+
+.a4-balance{
+
+    border-top:1.5px solid #789783;
+
+    margin-top:6px;
+
+    padding-top:13px;
+
+    color:#253d34;
+
+}
+
+.a4-balance b{
+
+    font-size:13px;
+
+}
+
+.a4-balance span{
+
+    font-size:21px;
+
+    font-weight:600;
+
+}
+
+/* Kleinunternehmerhinweis */
+
+.a4 p[style*="11px"]{
+
+    color:#626262;
+
+    font-size:11px!important;
+
+    line-height:1.6;
+
+    margin:12px 0;
+
+}
+
+/* Aussteller */
+
+.a4-signature{
+
+    text-align:right;
+
+    margin-top:25px;
+
+    font-size:11px;
+
+    line-height:1.6;
+
+}
+
+.a4-signature b{
+
+    font-weight:400;
+
+    color:#666;
+
+}
+
+/* Bankverbindung */
+
+.a4-footer{
+
+    margin-top:auto;
+
+    padding-top:40px;
+
+    font-size:10px;
+
+    line-height:1.7;
+
+    color:#444;
+
+}
+
+.a4-footer-title{
+
+    color:#547461;
+
+    font-size:10px;
+
+    font-weight:600;
+
+    letter-spacing:1px;
+
+    padding-bottom:7px;
+
+    margin-bottom:8px;
+
+    border-bottom:1px solid #cfd9d1;
+
+}
+
+.a4-footer span{
+
+    display:inline-block;
+
+    margin-right:12px;
+
+    white-space:normal;
+
+}
+
+.a4-footer b{
+
+    font-weight:600;
+
+}
+
+/* Vorschau auf dem iPhone */
+
+.a4-scroll{
+
+    background:#edf0ed;
+
+    padding:0;
+
+    border-radius:0;
+
+    overflow-x:auto;
+
+}
+
+.a4-stage{
+
+    margin:0 auto;
+
+}
+
+/* PDF und DIN-A4-Druck */
+
+@media print{
+
+    @page{
+
+        size:A4;
+
+        margin:0;
+
+    }
+
+    html,body{
+
+        background:#fff!important;
+
+        margin:0!important;
+
+        padding:0!important;
+
+    }
+
+    header,nav,button,.noPrint{
+
+        display:none!important;
+
+    }
+
+    main{
+
+        padding:0!important;
+
+        margin:0!important;
+
+        max-width:none!important;
+
+    }
+
+    .a4-scroll,.a4-stage{
+
+        width:100%!important;
+
+        height:auto!important;
+
+        overflow:visible!important;
+
+        background:#fff!important;
+
+    }
+
+    .a4{
+
+        width:210mm!important;
+
+        min-height:296mm!important;
+
+        padding:13mm 14mm 10mm!important;
+
+        transform:none!important;
+
+        box-shadow:none!important;
+
+        margin:0!important;
+
+    }
+
+    .a4-table th{
+
+        background:#e2ebe4!important;
+
+        color:#30483b!important;
+
+        -webkit-print-color-adjust:exact;
+
+        print-color-adjust:exact;
+
+    }
+
+    .a4-table tr,
+
+    .a4-totals,
+
+    .a4-footer,
+
+    .a4-signature{
+
+        break-inside:avoid;
+
+    }
+
+}
+
+</style>
+
+<script>
+
+if(typeof fitInvoice==="function"){
+
+    requestAnimationFrame(fitInvoice);
+
+}
+
+</script>
 </body>
 
 </html>
