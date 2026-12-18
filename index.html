@@ -10,31 +10,81 @@
 
 <meta name="apple-mobile-web-app-capable" content="yes">
 
-<title>Mein Rechnungsbüro</title>
+<meta name="theme-color" content="#233b36">
+
+<title>Vivians Rechnungsbüro</title>
 
 <style>
 
 *{box-sizing:border-box}
 
-body{margin:0;background:#f1f5f9;color:#203047;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+body{margin:0;background:#f1f4f1;color:#233b36;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
 
-header{background:#17649b;color:white;padding:25px}
+header{background:#233b36;color:white;padding:25px}
 
-main{padding:18px 18px 110px;max-width:700px;margin:auto}
+header h2{margin:0 0 6px}
 
-.card{background:white;padding:20px;border-radius:16px;margin:12px 0}
+main{max-width:800px;margin:auto;padding:16px 16px 120px}
 
-button{background:#17649b;color:white;border:0;border-radius:10px;padding:13px;font-size:15px;margin:5px 0}
+.card{background:white;border-radius:16px;padding:20px;margin:12px 0}
 
-input,select{width:100%;padding:13px;border:1px solid #ccd5df;border-radius:10px;margin:8px 0;font-size:16px}
+h1,h2,h3{margin-top:0}
 
-nav{position:fixed;bottom:0;background:white;width:100%;display:flex;justify-content:space-around;padding:12px 4px 24px}
+button{background:#233b36;color:white;border:0;border-radius:10px;padding:12px;font-size:15px;margin:5px 3px 5px 0;cursor:pointer}
 
-nav button{background:white;color:#17649b;font-size:12px;padding:8px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ccd5cf;border-radius:9px;font:inherit;margin:5px 0 12px;background:white;color:#233b36}
 
-small{color:#697789}
+textarea{min-height:75px}
 
-h1,h2{margin-top:0}
+label{display:block;font-size:14px;font-weight:600}
+
+nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:10px 2px calc(12px + env(safe-area-inset-bottom))}
+
+nav button{background:white;color:#233b36;font-size:11px;padding:8px 3px}
+
+small{color:#697970}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+.total{background:#e8eee8;padding:18px;border-radius:10px;text-align:right}
+
+.position{border:1px solid #d5ded5;padding:12px;border-radius:10px;margin:12px 0}
+
+.paper{background:white;padding:28px;color:#233b36;border-top:6px solid #233b36;overflow-wrap:anywhere}
+
+.paper table{width:100%;border-collapse:collapse;font-size:12px}
+
+.paper th{background:#233b36;color:white;text-align:left;padding:9px 5px}
+
+.paper td{padding:12px 5px;border-bottom:1px solid #ddd;vertical-align:top}
+
+.paper p{white-space:pre-line}
+
+.brand{font-family:Georgia,serif;font-size:36px;letter-spacing:4px}
+
+.muted{color:#697970;font-size:12px}
+
+@media print{
+
+header,nav,.noPrint,button{display:none!important}
+
+body{background:white}
+
+main{padding:0;max-width:none}
+
+.paper{padding:0;border-radius:0;font-size:11pt}
+
+.paper table{font-size:10pt}
+
+.paper th{background:#233b36!important;color:white!important}
+
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+tr{break-inside:avoid}
+
+@page{size:A4;margin:16mm}
+
+}
 
 </style>
 
@@ -44,9 +94,9 @@ h1,h2{margin-top:0}
 
 <header>
 
-<h2>Mein Rechnungsbüro</h2>
+<h2>VK · Rechnungsbüro</h2>
 
-Kunden & Rechnungen
+Dein persönliches Business-Office
 
 </header>
 
@@ -60,25 +110,37 @@ Kunden & Rechnungen
 
 <button onclick="customers()">Kunden</button>
 
+<button onclick="profile()">Profil</button>
+
 <button onclick="settings()">Daten</button>
 
 </nav>
 
 <script>
 
-let data={customers:[],invoices:[]};
+let data={customers:[],invoices:[],profile:{}};
 
 try{
 
-data=JSON.parse(localStorage.getItem("rechnungsbuero"))||data;
+let old=JSON.parse(localStorage.getItem("rechnungsbuero"));
+
+if(old)data=old;
 
 }catch(e){}
 
+data.profile=data.profile||{};
+
 const app=document.getElementById("app");
 
-const eur=n=>Number(n).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+const eur=n=>Number(n||0).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
 
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const today=()=>new Date().toLocaleDateString("sv-SE");
+
+const dateDE=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||"")?s.split("-").reverse().join("."):s||"";
+
+const round=n=>Math.round((n+Number.EPSILON)*100)/100;
 
 function save(){
 
@@ -86,7 +148,29 @@ try{
 
 localStorage.setItem("rechnungsbuero",JSON.stringify(data));
 
-}catch(e){alert("Speicherung fehlgeschlagen. Bitte Daten sichern.")}
+}catch(e){alert("Speicherung fehlgeschlagen. Bitte Daten exportieren.")}
+
+}
+
+function field(name,label,value="",type="text",required=false){
+
+return `<label>${label}<input name="${name}" type="${type}" value="${safe(value)}" ${required?"required":""}></label>`;
+
+}
+
+function area(name,label,value=""){
+
+return `<label>${label}<textarea name="${name}">${safe(value)}</textarea></label>`;
+
+}
+
+function nextNumber(){
+
+let y=String(new Date().getFullYear());
+
+let nums=data.invoices.map(r=>String(r.number)).filter(n=>n.startsWith(y)&&/^\d+$/.test(n)).map(n=>Number(n.slice(4)));
+
+return y+String(Math.max(0,...nums)+1).padStart(3,"0");
 
 }
 
@@ -96,23 +180,21 @@ let paid=data.invoices.filter(r=>r.paid).reduce((s,r)=>s+Number(r.amount),0);
 
 let open=data.invoices.filter(r=>!r.paid).reduce((s,r)=>s+Number(r.amount),0);
 
-app.innerHTML=`
-
-<div class="card">
+app.innerHTML=`<div class="card">
 
 <small>Bezahlte Rechnungen</small>
 
 <h1>${eur(paid)}</h1>
 
-Offen: ${eur(open)}
+Offene Beträge: ${eur(open)}
 
 </div>
 
-<div class="card">
+<div class="grid">
 
-${data.invoices.length} Rechnungen<br>
+<div class="card">${data.invoices.length}<br>Rechnungen</div>
 
-${data.customers.length} Kunden
+<div class="card">${data.customers.length}<br>Kunden</div>
 
 </div>
 
@@ -120,7 +202,75 @@ ${data.customers.length} Kunden
 
 <h2>Meine Kunden</h2>
 
-${data.customers.map(c=>`<div class="card"><b>${safe(c.name)}</b><p>${eur(data.invoices.filter(r=>r.customer===c.name).reduce((s,r)=>s+Number(r.amount),0))}</p></div>`).join("")}`;
+${data.customers.map((c,i)=>`<div class="card">
+
+<b>${safe(c.name)}</b>
+
+<p>${data.invoices.filter(r=>r.customer===c.name).length} Rechnungen</p>
+
+<h3>${eur(data.invoices.filter(r=>r.customer===c.name).reduce((s,r)=>s+Number(r.amount),0))}</h3>
+
+<button onclick="newCustomer(${i})">Kundendaten</button>
+
+</div>`).join("")}`;
+
+}
+
+function profile(){
+
+let p=data.profile;
+
+app.innerHTML=`<div class="card">
+
+<h2>Mein Geschäftsprofil</h2>
+
+<form id="form">
+
+${field("name","Vollständiger Name",p.name,"text",true)}
+
+${field("company","Firmenname (optional)",p.company)}
+
+${field("address","Straße und Hausnummer",p.address,"text",true)}
+
+${field("city","PLZ und Ort",p.city,"text",true)}
+
+${field("country","Land",p.country||"Deutschland")}
+
+${field("email","E-Mail",p.email,"email")}
+
+${field("phone","Telefon",p.phone)}
+
+${field("tax","Steuernummer oder USt-IdNr.",p.tax,"text",true)}
+
+<h3>Bankverbindung</h3>
+
+${field("holder","Kontoinhaber",p.holder)}
+
+${field("bank","Bankname",p.bank)}
+
+${field("iban","IBAN",p.iban)}
+
+${field("bic","BIC",p.bic)}
+
+${field("initials","Logo / Initialen",p.initials||"VK")}
+
+${area("footer","Abschlusstext",p.footer||"Vielen Dank für die schöne Zusammenarbeit!")}
+
+<p>Kleinunternehmerregelung gemäß § 19 UStG</p>
+
+<button>Profil speichern</button>
+
+</form></div>`;
+
+document.getElementById("form").onsubmit=e=>{
+
+e.preventDefault();
+
+data.profile=Object.fromEntries(new FormData(e.target));
+
+save();home();
+
+};
 
 }
 
@@ -130,7 +280,27 @@ app.innerHTML=`<h2>Kunden</h2>
 
 <button onclick="newCustomer()">+ Neuer Kunde</button>
 
-${data.customers.map((c,i)=>`<div class="card"><b>${safe(c.name)}</b><p>${safe(c.address)}</p><p>${safe(c.email)}</p><button onclick="newCustomer(${i})">Bearbeiten</button></div>`).join("")}`;
+${data.customers.map((c,i)=>`<div class="card">
+
+<h3>${safe(c.name)}</h3>
+
+<p>${safe(c.contact)}</p>
+
+<p style="white-space:pre-line">${safe(customerAddress(c))}</p>
+
+<p>${safe(c.email)}</p>
+
+<button onclick="newCustomer(${i})">Bearbeiten</button>
+
+<button onclick="newInvoice(undefined,${i})">Neue Rechnung</button>
+
+</div>`).join("")}`;
+
+}
+
+function customerAddress(c){
+
+return [c.address,c.zip||c.city?[c.zip,c.city].filter(Boolean).join(" "):"",c.country].filter(Boolean).join("\n");
 
 }
 
@@ -140,17 +310,35 @@ let c=data.customers[i]||{};
 
 app.innerHTML=`<div class="card">
 
-<h2>Kunde</h2>
+<h2>Kundendaten</h2>
 
 <form id="form">
 
-<input name="name" placeholder="Kundenname" required value="${safe(c.name)}">
+${field("name","Firmenname / Kundenname",c.name,"text",true)}
 
-<input name="address" placeholder="Adresse" value="${safe(c.address)}">
+${field("contact","Ansprechpartner",c.contact)}
 
-<input name="email" placeholder="E-Mail" value="${safe(c.email)}">
+${area("address","Straße und Hausnummer / bisherige Anschrift",c.address)}
 
-<button>Speichern</button>
+<div class="grid">
+
+${field("zip","Postleitzahl",c.zip)}
+
+${field("city","Ort",c.city)}
+
+</div>
+
+${field("country","Land",c.country||"Deutschland")}
+
+${field("email","E-Mail",c.email,"email")}
+
+${field("phone","Telefon",c.phone)}
+
+${field("customerNumber","Kundennummer",c.customerNumber)}
+
+${area("notes","Interne Notizen",c.notes)}
+
+<button>Kunden speichern</button>
 
 </form></div>`;
 
@@ -159,6 +347,12 @@ document.getElementById("form").onsubmit=e=>{
 e.preventDefault();
 
 let n=Object.fromEntries(new FormData(e.target));
+
+if(data.customers.some((x,j)=>j!==i&&x.name===n.name)){
+
+alert("Dieser Kunde ist bereits vorhanden.");return;
+
+}
 
 if(i===undefined)data.customers.push(n);
 
@@ -184,7 +378,7 @@ app.innerHTML=`<h2>Rechnungen</h2>
 
 ${data.invoices.map((r,i)=>`<div class="card">
 
-<small>${safe(r.number)} · ${safe(r.date)}</small>
+<small>${safe(r.number)} · ${safe(dateDE(r.date))}</small>
 
 <h3>${safe(r.customer)}</h3>
 
@@ -193,6 +387,8 @@ ${data.invoices.map((r,i)=>`<div class="card">
 <p>${safe(r.description)}</p>
 
 <p>${r.paid?"🟢 Bezahlt":"🟠 Offen"}</p>
+
+<button onclick="preview(${i})">Rechnung / PDF</button>
 
 <button onclick="newInvoice(${i})">Bearbeiten</button>
 
@@ -210,37 +406,153 @@ save();invoices();
 
 }
 
-function newInvoice(i){
+function addPosition(p={}){
+
+let el=document.createElement("div");
+
+el.className="position";
+
+el.innerHTML=`
+
+<label>Leistungsbeschreibung
+
+<textarea class="desc" required>${safe(p.description)}</textarea></label>
+
+<div class="grid">
+
+<label>Menge / Stunden
+
+<input class="qty" type="number" min="0.01" step="any" value="${safe(p.qty??1)}" required></label>
+
+<label>Einheit
+
+<select class="unit">
+
+${["Stunden","Stück","Pauschal","Tage"].map(u=>`<option ${u===(p.unit||"Stunden")?"selected":""}>${u}</option>`).join("")}
+
+</select></label>
+
+</div>
+
+<label>Einzelpreis / Stundensatz (€)
+
+<input class="rate" type="number" min="0" step="0.01" value="${safe(p.rate??0)}" required></label>
+
+<p>Positionsbetrag: <b class="subtotal"></b></p>
+
+<button type="button" class="remove">Position entfernen</button>`;
+
+document.getElementById("positions").appendChild(el);
+
+el.addEventListener("input",calculate);
+
+el.querySelector(".remove").onclick=()=>{
+
+if(document.querySelectorAll(".position").length>1){
+
+el.remove();calculate();
+
+}
+
+};
+
+calculate();
+
+}
+
+function getPositions(){
+
+return Array.from(document.querySelectorAll(".position")).map(el=>({
+
+description:el.querySelector(".desc").value,
+
+qty:Number(el.querySelector(".qty").value),
+
+unit:el.querySelector(".unit").value,
+
+rate:Number(el.querySelector(".rate").value)
+
+}));
+
+}
+
+function calculate(){
+
+let sum=0;
+
+document.querySelectorAll(".position").forEach(el=>{
+
+let n=round(Number(el.querySelector(".qty").value)*Number(el.querySelector(".rate").value));
+
+el.querySelector(".subtotal").textContent=eur(n);
+
+sum+=n;
+
+});
+
+document.getElementById("sum").textContent=eur(round(sum));
+
+}
+
+function newInvoice(i,ci){
 
 let r=data.invoices[i]||{};
 
+let selected=data.customers[ci]?.name||r.customer||"";
+
 app.innerHTML=`<div class="card">
 
-<h2>Rechnung</h2>
+<h2>${i===undefined?"Neue Rechnung":"Rechnung bearbeiten"}</h2>
 
 <form id="form">
 
-<label>Kunde</label>
+<label>Kunde
 
-<input name="customer" list="names" required value="${safe(r.customer)}">
+<input name="customer" list="names" required value="${safe(selected)}"></label>
 
-<datalist id="names">${data.customers.map(c=>`<option value="${safe(c.name)}">`).join("")}</datalist>
+<datalist id="names">
 
-<label>Rechnungsnummer</label>
+${data.customers.map(c=>`<option value="${safe(c.name)}">`).join("")}
 
-<input name="number" required value="${safe(r.number||new Date().getFullYear()+String(data.invoices.length+1).padStart(3,"0"))}">
+</datalist>
 
-<label>Datum</label>
+${field("number","Rechnungsnummer",r.number||nextNumber(),"text",true)}
 
-<input name="date" type="date" required value="${safe(r.date||new Date().toISOString().slice(0,10))}">
+${field("date","Rechnungsdatum",r.date||today(),"date",true)}
 
-<label>Leistung</label>
+<h3>Leistungszeitraum</h3>
 
-<input name="description" value="${safe(r.description)}">
+<div class="grid">
 
-<label>Betrag in Euro</label>
+${field("start","Von",r.start,"date")}
 
-<input name="amount" type="number" step="0.01" required value="${safe(r.amount)}">
+${field("end","Bis",r.end,"date")}
+
+</div>
+
+${field("period","Alternativer Leistungszeitraum",r.period)}
+
+${field("due","Zahlungsziel / Zahlungsfrist",r.due||"14 Tage nach Rechnungserhalt")}
+
+<h3>Rechnungspositionen</h3>
+
+<div id="positions"></div>
+
+<button type="button" onclick="addPosition()">+ Weitere Position</button>
+
+<div class="total">
+
+Gesamtbetrag
+
+<h2 id="sum">0,00 €</h2>
+
+</div>
+
+<p>Keine Umsatzsteuer gemäß § 19 UStG.</p>
+
+${area("note","Zusätzlicher Rechnungstext",r.note)}
+
+<label>Zahlungsstatus
 
 <select name="paid">
 
@@ -248,11 +560,25 @@ app.innerHTML=`<div class="card">
 
 <option value="true" ${r.paid?"selected":""}>Bezahlt</option>
 
-</select>
+</select></label>
 
-<button>Speichern</button>
+<button>Rechnung speichern</button>
 
 </form></div>`;
+
+let positions=r.positions?.length?r.positions:[{
+
+description:r.description||"",
+
+qty:r.quantity||1,
+
+unit:r.unit||"Pauschal",
+
+rate:r.rate??r.amount??0
+
+}];
+
+positions.forEach(p=>addPosition(p));
 
 document.getElementById("form").onsubmit=e=>{
 
@@ -260,7 +586,23 @@ e.preventDefault();
 
 let n=Object.fromEntries(new FormData(e.target));
 
-n.amount=Number(n.amount);
+if(data.invoices.some((x,j)=>j!==i&&String(x.number)===n.number)&&n.number!==r.number){
+
+alert("Diese Rechnungsnummer ist bereits vergeben.");return;
+
+}
+
+if(n.start&&n.end&&n.end<n.start){
+
+alert("Bitte den Leistungszeitraum prüfen.");return;
+
+}
+
+n.positions=getPositions();
+
+n.amount=round(n.positions.reduce((s,p)=>s+round(p.qty*p.rate),0));
+
+n.description=n.positions.map(p=>p.description).join("; ");
 
 n.paid=n.paid==="true";
 
@@ -268,11 +610,231 @@ if(!data.customers.some(c=>c.name===n.customer))data.customers.push({name:n.cust
 
 if(i===undefined)data.invoices.push(n);
 
-else data.invoices[i]=n;
+else data.invoices[i]={...r,...n};
 
 save();invoices();
 
 };
+
+}
+
+function preview(i){
+
+let r=data.invoices[i];
+
+let p=r.issuedProfile||data.profile;
+
+let c=r.issuedCustomer||data.customers.find(x=>x.name===r.customer)||{};
+
+let period=r.period||[dateDE(r.start),dateDE(r.end)].filter(Boolean).join(" – ");
+
+let positions=r.positions?.length?r.positions:[{description:r.description,qty:1,unit:"Pauschal",rate:r.amount}];
+
+let missing=[];
+
+if(!p.name||!p.address||!p.city||!p.tax)missing.push("Geschäftsprofil");
+
+if(!c.address)missing.push("Kundenanschrift");
+
+if(!period)missing.push("Leistungszeitraum");
+
+if(!r.number||!r.date||!r.description)missing.push("Rechnungsangaben");
+
+app.innerHTML=`
+
+<div class="card noPrint">
+
+<button onclick="invoices()">Zurück</button>
+
+<button onclick="newInvoice(${i})">Bearbeiten</button>
+
+<button onclick="printInvoice(${i})">PDF erstellen / Drucken</button>
+
+${missing.length?`<p>Bitte ergänzen: ${safe(missing.join(", "))}</p>`:""}
+
+</div>
+
+<div class="paper">
+
+<div class="grid">
+
+<div>
+
+<div class="brand">${safe(p.initials||"VK")}</div>
+
+<b>${safe(p.company||p.name)}</b>
+
+<div class="muted">Dienstleistungen</div>
+
+</div>
+
+<div style="text-align:right">
+
+<h1>Rechnung</h1>
+
+Nr. ${safe(r.number)}
+
+</div>
+
+</div>
+
+<br>
+
+<div class="grid">
+
+<div>
+
+<div class="muted">RECHNUNGSEMPFÄNGER</div>
+
+<p><b>${safe(c.name||r.customer)}</b><br>${safe(c.contact)}<br>${safe(customerAddress(c))}</p>
+
+${c.customerNumber?`Kundennr.: ${safe(c.customerNumber)}`:""}
+
+</div>
+
+<div>
+
+<div class="muted">RECHNUNGSDATUM</div>
+
+${safe(dateDE(r.date))}
+
+<p><span class="muted">LEISTUNGSZEITRAUM</span><br>${safe(period)}</p>
+
+<p><span class="muted">ZAHLUNGSZIEL</span><br>${safe(r.due||"14 Tage nach Rechnungserhalt")}</p>
+
+</div>
+
+</div>
+
+<p>Vielen Dank für Ihren Auftrag.</p>
+
+<table>
+
+<thead><tr>
+
+<th>Leistung</th>
+
+<th>Menge</th>
+
+<th>Einzelpreis</th>
+
+<th>Summe</th>
+
+</tr></thead>
+
+<tbody>
+
+${positions.map(x=>`<tr>
+
+<td>${safe(x.description)}</td>
+
+<td>${safe(x.qty)} ${safe(x.unit)}</td>
+
+<td>${eur(x.rate)}</td>
+
+<td>${eur(round(x.qty*x.rate))}</td>
+
+</tr>`).join("")}
+
+</tbody></table>
+
+<br>
+
+<div class="total">
+
+Rechnungsbetrag
+
+<h2>${eur(r.amount)}</h2>
+
+</div>
+
+<p class="muted">Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG.</p>
+
+<p>${safe(r.note)}</p>
+
+<p>${r.paid?"Der Rechnungsbetrag wurde bereits bezahlt.":"Bitte überweisen Sie den Rechnungsbetrag unter Angabe der Rechnungsnummer."}</p>
+
+<p><i>${safe(p.footer||"Vielen Dank für die schöne Zusammenarbeit!")}</i></p>
+
+<hr>
+
+<div class="grid" style="font-size:12px">
+
+<div>
+
+<b>GESCHÄFTSDATEN</b>
+
+<p>${safe(p.company)}<br>${safe(p.name)}<br>${safe(p.address)}<br>${safe(p.city)}<br>${safe(p.country)}<br>${safe(p.email)}<br>${safe(p.phone)}</p>
+
+Steuernummer / USt-IdNr.: ${safe(p.tax)}
+
+</div>
+
+<div>
+
+<b>BANKVERBINDUNG</b>
+
+<p>${safe(p.holder||p.name)}<br>${safe(p.bank)}<br>IBAN: ${safe(p.iban)}<br>BIC: ${safe(p.bic)}</p>
+
+</div>
+
+</div>
+
+</div>`;
+
+}
+
+function printInvoice(i){
+
+let r=data.invoices[i];
+
+let p=r.issuedProfile||data.profile;
+
+let c=r.issuedCustomer||data.customers.find(x=>x.name===r.customer)||{};
+
+if(!p.name||!p.address||!p.city||!p.tax){
+
+alert("Bitte zuerst dein Geschäftsprofil vervollständigen.");profile();return;
+
+}
+
+if(!c.address){
+
+alert("Bitte vollständige Kundenanschrift ergänzen.");customers();return;
+
+}
+
+if(!r.period&&!r.start){
+
+alert("Bitte Leistungszeitraum ergänzen.");newInvoice(i);return;
+
+}
+
+if(!r.number||!r.date||!r.description){
+
+alert("Bitte Rechnungsangaben vervollständigen.");newInvoice(i);return;
+
+}
+
+if(data.invoices.some((x,j)=>j!==i&&String(x.number)===String(r.number))){
+
+alert("Doppelte Rechnungsnummer. Bitte vor Ausstellung prüfen.");return;
+
+}
+
+if(!r.issuedProfile){
+
+r.issuedProfile={...p};
+
+r.issuedCustomer={...c};
+
+save();
+
+}
+
+preview(i);
+
+window.print();
 
 }
 
@@ -282,13 +844,17 @@ app.innerHTML=`<div class="card">
 
 <h2>Datensicherung</h2>
 
-<p>Deine Daten werden lokal im Browser gespeichert.</p>
+<p>Deine Daten werden lokal auf deinem Gerät gespeichert.</p>
 
 <button onclick="backup()">Daten exportieren</button>
 
-<p>Sicherung wiederherstellen:</p>
+<h3>Sicherung wiederherstellen</h3>
 
 <input type="file" accept=".json" onchange="restore(this)">
+
+<p>Regelmäßig eine Sicherung erstellen.</p>
+
+<small>Rechnungsbüro Version 2.0</small>
 
 </div>`;
 
@@ -298,11 +864,15 @@ function backup(){
 
 let a=document.createElement("a");
 
-a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
+let url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+
+a.href=url;
 
 a.download="Rechnungsbuero-Sicherung.json";
 
 a.click();
+
+setTimeout(()=>URL.revokeObjectURL(url),1000);
 
 }
 
@@ -314,13 +884,17 @@ let d=JSON.parse(await el.files[0].text());
 
 if(!Array.isArray(d.customers)||!Array.isArray(d.invoices))throw Error();
 
-if(confirm("Vorhandene Daten ersetzen?")){
+if(confirm("Vorhandene Daten durch diese Sicherung ersetzen?")){
 
-data=d;save();home();
+data=d;
+
+data.profile=data.profile||{};
+
+save();home();
 
 }
 
-}catch(e){alert("Ungültige Sicherung");}
+}catch(e){alert("Ungültige Sicherung.");}
 
 }
 
@@ -331,276 +905,3 @@ home();
 </body>
 
 </html>
-<script>
-
-function profile(){
-
-let p=data.profile||{};
-
-app.innerHTML=`<div class="card">
-
-<h2>Mein Geschäftsprofil</h2>
-
-<form id="profileForm">
-
-${[
-
-["name","Vollständiger Name"],
-
-["address","Straße und Hausnummer"],
-
-["city","PLZ und Ort"],
-
-["email","E-Mail"],
-
-["phone","Telefon"],
-
-["tax","Steuernummer oder USt-IdNr."],
-
-["bank","Bank"],
-
-["holder","Kontoinhaber"],
-
-["iban","IBAN"],
-
-["bic","BIC"]
-
-].map(([k,l])=>`<label>${l}</label>
-
-<input name="${k}" value="${safe(p[k])}">`).join("")}
-
-<p>Kleinunternehmerregelung nach § 19 UStG</p>
-
-<button>Profil speichern</button>
-
-</form></div>`;
-
-document.getElementById("profileForm").onsubmit=e=>{
-
-e.preventDefault();
-
-data.profile=Object.fromEntries(new FormData(e.target));
-
-save();
-
-alert("Geschäftsprofil gespeichert");
-
-home();
-
-};
-
-}
-
-const oldInvoiceList=invoices;
-
-invoices=function(){
-
-oldInvoiceList();
-
-const cards=app.querySelectorAll(".card");
-
-cards.forEach((card,i)=>{
-
-let b=document.createElement("button");
-
-b.textContent="Rechnung / PDF";
-
-b.style.marginLeft="6px";
-
-b.onclick=()=>previewInvoice(i);
-
-card.appendChild(b);
-
-});
-
-};
-
-function previewInvoice(i){
-
-let r=data.invoices[i];
-
-let p=data.profile||{};
-
-let c=data.customers.find(x=>x.name===r.customer)||{};
-
-if(!p.name||!p.address||!p.city||!p.tax){
-
-alert("Bitte zuerst dein Geschäftsprofil vollständig ausfüllen.");
-
-profile();
-
-return;
-
-}
-
-if(!c.address){
-
-alert("Bitte zuerst die Kundenanschrift ergänzen.");
-
-customers();
-
-return;
-
-}
-
-app.innerHTML=`<div class="card noPrint">
-
-<button onclick="invoices()">Zurück</button>
-
-<button onclick="window.print()">PDF / Drucken</button>
-
-<label>Leistungszeitraum</label>
-
-<input id="period" value="${safe(r.period)}">
-
-<label>Zahlungsziel</label>
-
-<input id="due" value="${safe(r.due||"14 Tage nach Rechnungserhalt")}">
-
-<button onclick="saveDetails(${i})">Angaben übernehmen</button>
-
-</div>
-
-<div class="card" id="invoicePaper">
-
-<div style="text-align:right">
-
-<b>${safe(p.name)}</b><br>
-
-${safe(p.address)}<br>
-
-${safe(p.city)}<br>
-
-${safe(p.email)}<br>
-
-${safe(p.phone)}
-
-</div>
-
-<br><br>
-
-<b>${safe(r.customer)}</b>
-
-<p style="white-space:pre-line">${safe(c.address)}</p>
-
-<br>
-
-<h1 style="color:#17649b">RECHNUNG</h1>
-
-<p>Rechnungsnummer: ${safe(r.number)}<br>
-
-Rechnungsdatum: ${safe(r.date)}<br>
-
-Leistungszeitraum: ${safe(r.period||"Bitte ergänzen")}</p>
-
-<hr>
-
-<table style="width:100%;border-collapse:collapse">
-
-<tr style="background:#17649b;color:white">
-
-<th style="padding:12px;text-align:left">Leistung</th>
-
-<th style="padding:12px;text-align:right">Betrag</th>
-
-</tr>
-
-<tr>
-
-<td style="padding:12px">${safe(r.description)}</td>
-
-<td style="padding:12px;text-align:right">${eur(r.amount)}</td>
-
-</tr>
-
-</table>
-
-<hr>
-
-<h2 style="text-align:right">Gesamt: ${eur(r.amount)}</h2>
-
-<p>Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG.</p>
-
-<p>Zahlungsziel: ${safe(r.due||"14 Tage nach Rechnungserhalt")}</p>
-
-<p>Vielen Dank für die Zusammenarbeit!</p>
-
-<br>
-
-<hr>
-
-<b>Bankverbindung</b><br>
-
-Kontoinhaber: ${safe(p.holder||p.name)}<br>
-
-Bank: ${safe(p.bank)}<br>
-
-IBAN: ${safe(p.iban)}<br>
-
-BIC: ${safe(p.bic)}<br>
-
-Steuernummer / USt-IdNr.: ${safe(p.tax)}
-
-</div>`;
-
-}
-
-function saveDetails(i){
-
-data.invoices[i].period=document.getElementById("period").value;
-
-data.invoices[i].due=document.getElementById("due").value;
-
-save();
-
-previewInvoice(i);
-
-}
-
-const oldSettings=settings;
-
-settings=function(){
-
-oldSettings();
-
-let b=document.createElement("button");
-
-b.textContent="Mein Geschäftsprofil";
-
-b.onclick=profile;
-
-app.prepend(b);
-
-};
-
-const profileButton=document.createElement("button");
-
-profileButton.textContent="Profil";
-
-profileButton.onclick=profile;
-
-document.querySelector("nav").appendChild(profileButton);
-
-const printStyle=document.createElement("style");
-
-printStyle.textContent=`
-
-@media print{
-
-header,nav,.noPrint,button{display:none!important}
-
-body{background:white;color:black}
-
-main{padding:0!important;max-width:none!important}
-
-#invoicePaper{padding:0;margin:0;border-radius:0;font-size:12pt}
-
-@page{size:A4;margin:18mm}
-
-}
-
-`;
-
-document.head.appendChild(printStyle);
-
-</script>
