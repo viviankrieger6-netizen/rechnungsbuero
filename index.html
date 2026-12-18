@@ -331,4 +331,276 @@ home();
 </body>
 
 </html>
+<script>
 
+function profile(){
+
+let p=data.profile||{};
+
+app.innerHTML=`<div class="card">
+
+<h2>Mein Geschäftsprofil</h2>
+
+<form id="profileForm">
+
+${[
+
+["name","Vollständiger Name"],
+
+["address","Straße und Hausnummer"],
+
+["city","PLZ und Ort"],
+
+["email","E-Mail"],
+
+["phone","Telefon"],
+
+["tax","Steuernummer oder USt-IdNr."],
+
+["bank","Bank"],
+
+["holder","Kontoinhaber"],
+
+["iban","IBAN"],
+
+["bic","BIC"]
+
+].map(([k,l])=>`<label>${l}</label>
+
+<input name="${k}" value="${safe(p[k])}">`).join("")}
+
+<p>Kleinunternehmerregelung nach § 19 UStG</p>
+
+<button>Profil speichern</button>
+
+</form></div>`;
+
+document.getElementById("profileForm").onsubmit=e=>{
+
+e.preventDefault();
+
+data.profile=Object.fromEntries(new FormData(e.target));
+
+save();
+
+alert("Geschäftsprofil gespeichert");
+
+home();
+
+};
+
+}
+
+const oldInvoiceList=invoices;
+
+invoices=function(){
+
+oldInvoiceList();
+
+const cards=app.querySelectorAll(".card");
+
+cards.forEach((card,i)=>{
+
+let b=document.createElement("button");
+
+b.textContent="Rechnung / PDF";
+
+b.style.marginLeft="6px";
+
+b.onclick=()=>previewInvoice(i);
+
+card.appendChild(b);
+
+});
+
+};
+
+function previewInvoice(i){
+
+let r=data.invoices[i];
+
+let p=data.profile||{};
+
+let c=data.customers.find(x=>x.name===r.customer)||{};
+
+if(!p.name||!p.address||!p.city||!p.tax){
+
+alert("Bitte zuerst dein Geschäftsprofil vollständig ausfüllen.");
+
+profile();
+
+return;
+
+}
+
+if(!c.address){
+
+alert("Bitte zuerst die Kundenanschrift ergänzen.");
+
+customers();
+
+return;
+
+}
+
+app.innerHTML=`<div class="card noPrint">
+
+<button onclick="invoices()">Zurück</button>
+
+<button onclick="window.print()">PDF / Drucken</button>
+
+<label>Leistungszeitraum</label>
+
+<input id="period" value="${safe(r.period)}">
+
+<label>Zahlungsziel</label>
+
+<input id="due" value="${safe(r.due||"14 Tage nach Rechnungserhalt")}">
+
+<button onclick="saveDetails(${i})">Angaben übernehmen</button>
+
+</div>
+
+<div class="card" id="invoicePaper">
+
+<div style="text-align:right">
+
+<b>${safe(p.name)}</b><br>
+
+${safe(p.address)}<br>
+
+${safe(p.city)}<br>
+
+${safe(p.email)}<br>
+
+${safe(p.phone)}
+
+</div>
+
+<br><br>
+
+<b>${safe(r.customer)}</b>
+
+<p style="white-space:pre-line">${safe(c.address)}</p>
+
+<br>
+
+<h1 style="color:#17649b">RECHNUNG</h1>
+
+<p>Rechnungsnummer: ${safe(r.number)}<br>
+
+Rechnungsdatum: ${safe(r.date)}<br>
+
+Leistungszeitraum: ${safe(r.period||"Bitte ergänzen")}</p>
+
+<hr>
+
+<table style="width:100%;border-collapse:collapse">
+
+<tr style="background:#17649b;color:white">
+
+<th style="padding:12px;text-align:left">Leistung</th>
+
+<th style="padding:12px;text-align:right">Betrag</th>
+
+</tr>
+
+<tr>
+
+<td style="padding:12px">${safe(r.description)}</td>
+
+<td style="padding:12px;text-align:right">${eur(r.amount)}</td>
+
+</tr>
+
+</table>
+
+<hr>
+
+<h2 style="text-align:right">Gesamt: ${eur(r.amount)}</h2>
+
+<p>Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG.</p>
+
+<p>Zahlungsziel: ${safe(r.due||"14 Tage nach Rechnungserhalt")}</p>
+
+<p>Vielen Dank für die Zusammenarbeit!</p>
+
+<br>
+
+<hr>
+
+<b>Bankverbindung</b><br>
+
+Kontoinhaber: ${safe(p.holder||p.name)}<br>
+
+Bank: ${safe(p.bank)}<br>
+
+IBAN: ${safe(p.iban)}<br>
+
+BIC: ${safe(p.bic)}<br>
+
+Steuernummer / USt-IdNr.: ${safe(p.tax)}
+
+</div>`;
+
+}
+
+function saveDetails(i){
+
+data.invoices[i].period=document.getElementById("period").value;
+
+data.invoices[i].due=document.getElementById("due").value;
+
+save();
+
+previewInvoice(i);
+
+}
+
+const oldSettings=settings;
+
+settings=function(){
+
+oldSettings();
+
+let b=document.createElement("button");
+
+b.textContent="Mein Geschäftsprofil";
+
+b.onclick=profile;
+
+app.prepend(b);
+
+};
+
+const profileButton=document.createElement("button");
+
+profileButton.textContent="Profil";
+
+profileButton.onclick=profile;
+
+document.querySelector("nav").appendChild(profileButton);
+
+const printStyle=document.createElement("style");
+
+printStyle.textContent=`
+
+@media print{
+
+header,nav,.noPrint,button{display:none!important}
+
+body{background:white;color:black}
+
+main{padding:0!important;max-width:none!important}
+
+#invoicePaper{padding:0;margin:0;border-radius:0;font-size:12pt}
+
+@page{size:A4;margin:18mm}
+
+}
+
+`;
+
+document.head.appendChild(printStyle);
+
+</script>
